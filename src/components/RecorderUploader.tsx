@@ -4,7 +4,7 @@ import { processNote, processVideoLink } from "@/server/ai.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LiveWaveform } from "./Waveform";
-import { Mic, Square, Upload, Loader2, Link as LinkIcon, Youtube } from "lucide-react";
+import { Mic, Square, Upload, Loader2, Link as LinkIcon, Youtube, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import {
   Select,
@@ -13,7 +13,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { LANGUAGES } from "@/lib/notes";
+import { denoiseAudioFile } from "@/lib/denoise";
 
 export function RecorderUploader({ onCreated }: { onCreated: () => void }) {
   const [recording, setRecording] = useState(false);
