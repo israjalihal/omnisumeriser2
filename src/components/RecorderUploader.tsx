@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { processNote } from "@/server/ai.functions";
+import { processNote, processVideoLink } from "@/server/ai.functions";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { LiveWaveform } from "./Waveform";
-import { Mic, Square, Upload, Loader2 } from "lucide-react";
+import { Mic, Square, Upload, Loader2, Link as LinkIcon, Youtube } from "lucide-react";
 import { toast } from "sonner";
 import {
   Select,
@@ -20,6 +21,8 @@ export function RecorderUploader({ onCreated }: { onCreated: () => void }) {
   const [busy, setBusy] = useState(false);
   const [language, setLanguage] = useState("auto");
   const [elapsed, setElapsed] = useState(0);
+  const [videoUrl, setVideoUrl] = useState("");
+  const [videoBusy, setVideoBusy] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -99,6 +102,47 @@ export function RecorderUploader({ onCreated }: { onCreated: () => void }) {
     }
   }
 
+  async function submitVideo() {
+    const url = videoUrl.trim();
+    if (!url) return;
+    if (!/youtu\.?be/i.test(url)) {
+      toast.error("Please paste a YouTube link (youtube.com or youtu.be)");
+      return;
+    }
+    setVideoBusy(true);
+    try {
+      const { data: note, error: insErr } = await supabase
+        .from("notes")
+        .insert({
+          title: "Video note",
+          status: "processing",
+          language: language === "auto" ? null : language,
+        })
+        .select()
+        .single();
+      if (insErr) throw insErr;
+
+      onCreated();
+      toast.success("Fetching video transcript…");
+      setVideoUrl("");
+
+      processVideoLink({ data: { noteId: note.id, url, language } })
+        .then(() => {
+          onCreated();
+          toast.success("Video note is ready");
+        })
+        .catch((e) => {
+          console.error(e);
+          onCreated();
+          toast.error(e?.message || "Could not process video link");
+        });
+    } catch (e: any) {
+      toast.error(e.message || "Failed to start video processing");
+    } finally {
+      setVideoBusy(false);
+    }
+  }
+
   return (
     <div className="rounded-2xl border border-border/60 bg-gradient-card p-6 shadow-elevated backdrop-blur">
       <div className="flex flex-col gap-5">
@@ -175,6 +219,46 @@ export function RecorderUploader({ onCreated }: { onCreated: () => void }) {
             />
           </div>
         )}
+
+        <div className="relative flex items-center gap-3 pt-1">
+          <div className="h-px flex-1 bg-border/60" />
+          <span className="text-xs uppercase tracking-wider text-muted-foreground">
+            or from a video link
+          </span>
+          <div className="h-px flex-1 bg-border/60" />
+        </div>
+
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <Youtube className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Paste a YouTube URL (youtube.com/watch?v=… or youtu.be/…)"
+              value={videoUrl}
+              onChange={(e) => setVideoUrl(e.target.value)}
+              className="pl-9 h-12"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") submitVideo();
+              }}
+            />
+          </div>
+          <Button
+            size="lg"
+            onClick={submitVideo}
+            disabled={videoBusy || !videoUrl.trim()}
+            className="h-12 bg-gradient-primary text-primary-foreground shadow-glow hover:opacity-90"
+          >
+            {videoBusy ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <LinkIcon className="mr-2 h-4 w-4" />
+            )}
+            Summarize video
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Works with any YouTube video that has captions (auto or manual). The transcript is fetched
+          and summarized — no audio download needed.
+        </p>
       </div>
     </div>
   );
