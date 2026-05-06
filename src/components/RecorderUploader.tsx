@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { processNote } from "@/server/ai.functions";
+import { processNote, processVideoLink } from "@/server/ai.functions";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { LiveWaveform } from "./Waveform";
-import { Mic, Square, Upload, Loader2 } from "lucide-react";
+import { Mic, Square, Upload, Loader2, Link as LinkIcon, Youtube } from "lucide-react";
 import { toast } from "sonner";
 import {
   Select,
