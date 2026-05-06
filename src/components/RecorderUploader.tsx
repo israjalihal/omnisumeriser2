@@ -219,6 +219,46 @@ export function RecorderUploader({ onCreated }: { onCreated: () => void }) {
             />
           </div>
         )}
+
+        <div className="relative flex items-center gap-3 pt-1">
+          <div className="h-px flex-1 bg-border/60" />
+          <span className="text-xs uppercase tracking-wider text-muted-foreground">
+            or from a video link
+          </span>
+          <div className="h-px flex-1 bg-border/60" />
+        </div>
+
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <Youtube className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Paste a YouTube URL (youtube.com/watch?v=… or youtu.be/…)"
+              value={videoUrl}
+              onChange={(e) => setVideoUrl(e.target.value)}
+              className="pl-9 h-12"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") submitVideo();
+              }}
+            />
+          </div>
+          <Button
+            size="lg"
+            onClick={submitVideo}
+            disabled={videoBusy || !videoUrl.trim()}
+            className="h-12 bg-gradient-primary text-primary-foreground shadow-glow hover:opacity-90"
+          >
+            {videoBusy ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <LinkIcon className="mr-2 h-4 w-4" />
+            )}
+            Summarize video
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Works with any YouTube video that has captions (auto or manual). The transcript is fetched
+          and summarized — no audio download needed.
+        </p>
       </div>
     </div>
   );
