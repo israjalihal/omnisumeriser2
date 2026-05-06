@@ -46,6 +46,12 @@ export const Route = createRootRoute({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "Echo — AI Voice Notes Summarizer" },
+      { name: "description", content: "AI Voice Notes Summarizer converts audio recordings into structured, summarized, and searchable text notes." },
+      { property: "og:description", content: "AI Voice Notes Summarizer converts audio recordings into structured, summarized, and searchable text notes." },
+      { name: "twitter:description", content: "AI Voice Notes Summarizer converts audio recordings into structured, summarized, and searchable text notes." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/W1vmLhrx8hPPVp8UsC44FP0LJhY2/social-images/social-1778066001783-Gemini_Generated_Image_5idxnb5idxnb5idx.webp" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/W1vmLhrx8hPPVp8UsC44FP0LJhY2/social-images/social-1778066001783-Gemini_Generated_Image_5idxnb5idxnb5idx.webp" },
     ],
     links: [
       {
