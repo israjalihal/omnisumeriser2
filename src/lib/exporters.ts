@@ -75,49 +75,92 @@ export async function exportDocx(n: Note) {
   downloadBlob(blob, `${n.title}.docx`);
 }
 
-export function exportPdf(n: Note) {
-  const pdf = new jsPDF({ unit: "pt", format: "a4" });
-  const margin = 40;
-  const width = pdf.internal.pageSize.getWidth() - margin * 2;
-  let y = margin;
+function escapeHtml(s: string) {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\n/g, "<br/>");
+}
 
-  const addText = (text: string, size = 11, bold = false, gap = 6) => {
-    pdf.setFont("helvetica", bold ? "bold" : "normal");
-    pdf.setFontSize(size);
-    const lines = pdf.splitTextToSize(text, width);
-    for (const line of lines) {
-      if (y > pdf.internal.pageSize.getHeight() - margin) {
-        pdf.addPage();
-        y = margin;
-      }
-      pdf.text(line, margin, y);
-      y += size + 2;
+export async function exportPdf(n: Note) {
+  // Render via HTML so any Unicode (Hindi, Kannada, accents, emoji) prints correctly.
+  const container = document.createElement("div");
+  container.style.cssText = `
+    position: fixed; left: -10000px; top: 0;
+    width: 794px; padding: 48px;
+    background: #ffffff; color: #111111;
+    font-family: 'Inter', 'Segoe UI', 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Kannada', system-ui, sans-serif;
+    font-size: 14px; line-height: 1.55;
+  `;
+  container.innerHTML = `
+    <h1 style="font-size:28px;margin:0 0 4px;font-family:Georgia,'Times New Roman',serif;">${escapeHtml(n.title)}</h1>
+    <div style="color:#666;font-size:12px;margin-bottom:20px;">
+      ${escapeHtml(n.category)} · ${escapeHtml(n.language ?? "")} · ${escapeHtml(new Date(n.created_at).toLocaleString())}
+    </div>
+    <h2 style="font-size:16px;margin:18px 0 6px;">TL;DR</h2>
+    <div>${escapeHtml(n.summary_short || "")}</div>
+    <h2 style="font-size:16px;margin:18px 0 6px;">Summary</h2>
+    <div>${escapeHtml(n.summary_medium || "")}</div>
+    <h2 style="font-size:16px;margin:18px 0 6px;">Key points</h2>
+    <ul style="padding-left:20px;margin:0;">
+      ${(n.key_points || []).map((p) => `<li>${escapeHtml(p)}</li>`).join("")}
+    </ul>
+    <h2 style="font-size:16px;margin:18px 0 6px;">Keywords</h2>
+    <div>${escapeHtml((n.keywords || []).join(", "))}</div>
+    <h2 style="font-size:16px;margin:18px 0 6px;">Detailed summary</h2>
+    <div>${escapeHtml(n.summary_long || "")}</div>
+    <h2 style="font-size:16px;margin:18px 0 6px;">Transcript</h2>
+    <div style="font-size:12px;color:#222;">${escapeHtml(n.transcript || "")}</div>
+  `;
+  document.body.appendChild(container);
+
+  try {
+    const canvas = await html2canvas(container, {
+      backgroundColor: "#ffffff",
+      scale: 2,
+      useCORS: true,
+    });
+    const pdf = new jsPDF({ unit: "pt", format: "a4" });
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const imgWidth = pageWidth;
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+    // Slice the tall canvas into A4 pages
+    const pageCanvasHeight = (canvas.width * pageHeight) / pageWidth;
+    let renderedHeight = 0;
+    let pageIndex = 0;
+    while (renderedHeight < canvas.height) {
+      const sliceHeight = Math.min(pageCanvasHeight, canvas.height - renderedHeight);
+      const sliceCanvas = document.createElement("canvas");
+      sliceCanvas.width = canvas.width;
+      sliceCanvas.height = sliceHeight;
+      const ctx = sliceCanvas.getContext("2d")!;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+      ctx.drawImage(
+        canvas,
+        0,
+        renderedHeight,
+        canvas.width,
+        sliceHeight,
+        0,
+        0,
+        canvas.width,
+        sliceHeight,
+      );
+      const img = sliceCanvas.toDataURL("image/jpeg", 0.92);
+      if (pageIndex > 0) pdf.addPage();
+      pdf.addImage(img, "JPEG", 0, 0, imgWidth, (sliceHeight * imgWidth) / canvas.width);
+      renderedHeight += sliceHeight;
+      pageIndex++;
     }
-    y += gap;
-  };
 
-  addText(n.title, 22, true, 12);
-  addText(
-    `${n.category} · ${n.language ?? ""} · ${new Date(n.created_at).toLocaleString()}`,
-    9,
-    false,
-    14
-  );
-  addText("TL;DR", 13, true);
-  addText(n.summary_short || "", 11, false, 12);
-  addText("Summary", 13, true);
-  addText(n.summary_medium || "", 11, false, 12);
-  addText("Key points", 13, true);
-  (n.key_points || []).forEach((p) => addText("• " + p, 11));
-  y += 6;
-  addText("Keywords", 13, true);
-  addText((n.keywords || []).join(", "), 11, false, 12);
-  addText("Detailed summary", 13, true);
-  addText(n.summary_long || "", 11, false, 12);
-  addText("Transcript", 13, true);
-  addText(n.transcript || "", 10);
-
-  pdf.save(`${n.title}.pdf`);
+    pdf.save(`${n.title}.pdf`);
+  } finally {
+    document.body.removeChild(container);
+  }
 }
 
 export async function shareNote(n: Note) {
