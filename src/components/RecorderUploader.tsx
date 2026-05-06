@@ -4,7 +4,7 @@ import { processNote, processVideoLink } from "@/server/ai.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LiveWaveform } from "./Waveform";
-import { Mic, Square, Upload, Loader2, Link as LinkIcon, Youtube } from "lucide-react";
+import { Mic, Square, Upload, Loader2, Link as LinkIcon, Youtube, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import {
   Select,
@@ -13,7 +13,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { LANGUAGES } from "@/lib/notes";
+import { denoiseAudioFile } from "@/lib/denoise";
 
 export function RecorderUploader({ onCreated }: { onCreated: () => void }) {
   const [recording, setRecording] = useState(false);
@@ -23,6 +26,8 @@ export function RecorderUploader({ onCreated }: { onCreated: () => void }) {
   const [elapsed, setElapsed] = useState(0);
   const [videoUrl, setVideoUrl] = useState("");
   const [videoBusy, setVideoBusy] = useState(false);
+  const [denoise, setDenoise] = useState(true);
+  const [denoiseStage, setDenoiseStage] = useState<string | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -59,9 +64,15 @@ export function RecorderUploader({ onCreated }: { onCreated: () => void }) {
     setRecording(false);
   }
 
-  async function uploadAndProcess(file: File) {
+  async function uploadAndProcess(rawFile: File) {
     setBusy(true);
     try {
+      let file = rawFile;
+      if (denoise && rawFile.type.startsWith("audio/")) {
+        setDenoiseStage("Preparing audio…");
+        file = await denoiseAudioFile(rawFile, (s) => setDenoiseStage(s));
+        setDenoiseStage(null);
+      }
       const ext = file.name.split(".").pop() || "mp3";
       const path = `${crypto.randomUUID()}.${ext}`;
       const { error: upErr } = await supabase.storage
@@ -166,6 +177,26 @@ export function RecorderUploader({ onCreated }: { onCreated: () => void }) {
             </SelectContent>
           </Select>
         </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 bg-background/40 px-4 py-2.5">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-primary" />
+            <Label htmlFor="denoise-toggle" className="text-sm">
+              AI audio cleanup
+            </Label>
+            <span className="text-xs text-muted-foreground">
+              denoise · normalize · 16 kHz
+            </span>
+          </div>
+          <Switch id="denoise-toggle" checked={denoise} onCheckedChange={setDenoise} />
+        </div>
+
+        {denoiseStage && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin text-primary" />
+            {denoiseStage}
+          </div>
+        )}
 
         {recording ? (
           <div className="flex flex-col items-center gap-4 py-6">
