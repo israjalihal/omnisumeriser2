@@ -102,6 +102,47 @@ export function RecorderUploader({ onCreated }: { onCreated: () => void }) {
     }
   }
 
+  async function submitVideo() {
+    const url = videoUrl.trim();
+    if (!url) return;
+    if (!/youtu\.?be/i.test(url)) {
+      toast.error("Please paste a YouTube link (youtube.com or youtu.be)");
+      return;
+    }
+    setVideoBusy(true);
+    try {
+      const { data: note, error: insErr } = await supabase
+        .from("notes")
+        .insert({
+          title: "Video note",
+          status: "processing",
+          language: language === "auto" ? null : language,
+        })
+        .select()
+        .single();
+      if (insErr) throw insErr;
+
+      onCreated();
+      toast.success("Fetching video transcript…");
+      setVideoUrl("");
+
+      processVideoLink({ data: { noteId: note.id, url, language } })
+        .then(() => {
+          onCreated();
+          toast.success("Video note is ready");
+        })
+        .catch((e) => {
+          console.error(e);
+          onCreated();
+          toast.error(e?.message || "Could not process video link");
+        });
+    } catch (e: any) {
+      toast.error(e.message || "Failed to start video processing");
+    } finally {
+      setVideoBusy(false);
+    }
+  }
+
   return (
     <div className="rounded-2xl border border-border/60 bg-gradient-card p-6 shadow-elevated backdrop-blur">
       <div className="flex flex-col gap-5">
