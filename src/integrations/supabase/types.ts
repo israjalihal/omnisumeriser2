@@ -14,7 +14,66 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      notes: {
+        Row: {
+          audio_path: string | null
+          category: string
+          created_at: string
+          duration_seconds: number | null
+          error: string | null
+          id: string
+          is_favorite: boolean
+          key_points: Json | null
+          keywords: Json | null
+          language: string | null
+          status: string
+          summary_long: string | null
+          summary_medium: string | null
+          summary_short: string | null
+          title: string
+          transcript: string | null
+          updated_at: string
+        }
+        Insert: {
+          audio_path?: string | null
+          category?: string
+          created_at?: string
+          duration_seconds?: number | null
+          error?: string | null
+          id?: string
+          is_favorite?: boolean
+          key_points?: Json | null
+          keywords?: Json | null
+          language?: string | null
+          status?: string
+          summary_long?: string | null
+          summary_medium?: string | null
+          summary_short?: string | null
+          title?: string
+          transcript?: string | null
+          updated_at?: string
+        }
+        Update: {
+          audio_path?: string | null
+          category?: string
+          created_at?: string
+          duration_seconds?: number | null
+          error?: string | null
+          id?: string
+          is_favorite?: boolean
+          key_points?: Json | null
+          keywords?: Json | null
+          language?: string | null
+          status?: string
+          summary_long?: string | null
+          summary_medium?: string | null
+          summary_short?: string | null
+          title?: string
+          transcript?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
