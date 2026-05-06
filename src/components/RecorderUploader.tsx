@@ -64,9 +64,15 @@ export function RecorderUploader({ onCreated }: { onCreated: () => void }) {
     setRecording(false);
   }
 
-  async function uploadAndProcess(file: File) {
+  async function uploadAndProcess(rawFile: File) {
     setBusy(true);
     try {
+      let file = rawFile;
+      if (denoise && rawFile.type.startsWith("audio/")) {
+        setDenoiseStage("Preparing audio…");
+        file = await denoiseAudioFile(rawFile, (s) => setDenoiseStage(s));
+        setDenoiseStage(null);
+      }
       const ext = file.name.split(".").pop() || "mp3";
       const path = `${crypto.randomUUID()}.${ext}`;
       const { error: upErr } = await supabase.storage
